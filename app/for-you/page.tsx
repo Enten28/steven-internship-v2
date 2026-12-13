@@ -1,14 +1,18 @@
 "use client";
 
+
 import { useEffect, useState, CSSProperties } from "react";
 import Link from "next/link";
-import { FiSearch, FiPlay, FiStar } from "react-icons/fi";
+import { FiPlay, FiStar } from "react-icons/fi";
 import { useAuth } from "../components/AuthContext";
 import BookDuration, { loadDuration } from "../components/BookDuration";
+import SearchBar from "../components/SearchBar";
 import { ForYouSkeleton } from "../components/SkeletonLoading";
 import { Book, fetchSelectedBook, fetchBookList, fetchBook } from "./api";
 
+
 const FONT = '"Roboto", sans-serif';
+
 
 const ARCH_COLORS = [
   "#e8534f",
@@ -21,13 +25,17 @@ const ARCH_COLORS = [
   "#d9a441",
 ];
 
+
 const FALLBACK_COVER =
   "https://firebasestorage.googleapis.com/v0/b/summaristt.appspot.com/o/books%2Fimages%2Fthe-lean-startup.png?alt=media&token=087bb342-71d9-4c07-8b0d-4dd1f06a5aa2";
 
+
 const PRELOAD_TIMEOUT_MS = 4000;
+
 
 const ROW_CLASS =
   "flex gap-10 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
 
 function archColor(id: unknown) {
   const key = String(id ?? "");
@@ -37,6 +45,7 @@ function archColor(id: unknown) {
   }
   return ARCH_COLORS[h % ARCH_COLORS.length];
 }
+
 
 function preloadImage(src?: string): Promise<void> {
   if (!src) return Promise.resolve();
@@ -48,6 +57,7 @@ function preloadImage(src?: string): Promise<void> {
   });
 }
 
+
 function preloadAssets(books: Book[]): Promise<unknown> {
   const all = Promise.all(
     books.flatMap((b) => [preloadImage(b.imageLink), loadDuration(b.audioLink)])
@@ -56,12 +66,15 @@ function preloadAssets(books: Book[]): Promise<unknown> {
   return Promise.race([all, timeout]);
 }
 
+
 function CardCover({ book }: { book: Book }) {
   const [failed, setFailed] = useState(false);
+
 
   useEffect(() => {
     setFailed(false);
   }, [book.imageLink]);
+
 
   return (
     <div className="relative h-[204px] w-[172px] shrink-0">
@@ -90,9 +103,9 @@ function CardCover({ book }: { book: Book }) {
   );
 }
 
+
 export default function ForYouPage() {
   const { user, ready, openAuthModal } = useAuth();
-  const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Book | null>(null);
   const [recommended, setRecommended] = useState<Book[]>([]);
   const [suggested, setSuggested] = useState<Book[]>([]);
@@ -100,11 +113,13 @@ export default function ForYouPage() {
   const [loaded, setLoaded] = useState(false);
   const [coverFailed, setCoverFailed] = useState(false);
 
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     setLoaded(false);
     setError(null);
+
 
     Promise.all([
       fetchSelectedBook().then(async (s) => {
@@ -132,14 +147,17 @@ export default function ForYouPage() {
         setLoaded(true);
       });
 
+
     return () => {
       cancelled = true;
     };
   }, [user]);
 
+
   useEffect(() => {
     setCoverFailed(false);
   }, [selected?.imageLink]);
+
 
   if (ready && !user) {
     return (
@@ -159,12 +177,9 @@ export default function ForYouPage() {
     );
   }
 
+
   const showSkeleton = !ready || !loaded;
 
-  const q = query.trim().toLowerCase();
-  const matches = (b: Book) =>
-    (b.title ?? "").toLowerCase().includes(q) ||
-    (b.author ?? "").toLowerCase().includes(q);
 
   const renderCard = (book: Book) => (
     <Link
@@ -187,9 +202,11 @@ export default function ForYouPage() {
     </Link>
   );
 
+
   const href = selected ? `/book/${selected.id}` : "/for-you";
   const coverSrc =
     !coverFailed && selected?.imageLink ? selected.imageLink : FALLBACK_COVER;
+
 
   const link: CSSProperties = {
     textDecoration: "none",
@@ -197,6 +214,7 @@ export default function ForYouPage() {
     fontFamily: FONT,
     boxSizing: "border-box",
   };
+
 
   const cover: CSSProperties = {
     position: "relative",
@@ -272,27 +290,18 @@ export default function ForYouPage() {
     whiteSpace: "nowrap",
   };
 
+
   return (
     <div style={{ fontFamily: FONT }}>
-      <header className="border-b border-[#f1f6f4]">
-        <div className="mx-auto flex max-w-[1022px] justify-end px-4 py-5 md:px-6">
-          <div className="flex h-10 w-full max-w-[340px] items-center gap-3 rounded bg-[#f1f6f4] px-4 text-[#032b41]">
-            <input
-              placeholder="Search for books"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-              style={{ fontFamily: FONT }}
-            />
-            <FiSearch />
-          </div>
-        </div>
-      </header>
+      <SearchBar />
+
 
       <main className="mx-auto max-w-[1022px] px-4 pb-20 pt-10 text-[#032b41] md:px-6">
         {error && <p className="mb-6 text-red-600">{error}</p>}
 
+
         {showSkeleton && <ForYouSkeleton />}
+
 
         {!showSkeleton && selected && (
           <section className="mb-14">
@@ -305,7 +314,9 @@ export default function ForYouPage() {
                 {selected.subTitle}
               </Link>
 
+
               <div className="hidden h-[140px] w-px shrink-0 bg-[#c4c4c4] md:mx-6 md:block" />
+
 
               <div className="flex min-w-0 items-start">
                 <Link href={href} style={cover}>
@@ -317,6 +328,7 @@ export default function ForYouPage() {
                     onError={() => setCoverFailed(true)}
                   />
                 </Link>
+
 
                 <div style={info}>
                   <Link href={href} style={title}>
@@ -339,6 +351,7 @@ export default function ForYouPage() {
           </section>
         )}
 
+
         {!showSkeleton && (
           <>
             <section className="mb-14">
@@ -347,9 +360,10 @@ export default function ForYouPage() {
                 We think you&apos;ll like these
               </p>
               <div className={ROW_CLASS}>
-                {recommended.filter(matches).map(renderCard)}
+                {recommended.map(renderCard)}
               </div>
             </section>
+
 
             <section className="mb-14">
               <h2 className="mb-1 text-2xl font-bold">Suggested Books</h2>
@@ -357,7 +371,7 @@ export default function ForYouPage() {
                 Browse those books
               </p>
               <div className={ROW_CLASS}>
-                {suggested.filter(matches).map(renderCard)}
+                {suggested.map(renderCard)}
               </div>
             </section>
           </>
