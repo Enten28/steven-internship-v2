@@ -1,6 +1,8 @@
 "use client";
 
 
+
+
 import { useEffect, useState, CSSProperties } from "react";
 import Link from "next/link";
 import { FiPlay, FiStar } from "react-icons/fi";
@@ -11,7 +13,11 @@ import { ForYouSkeleton } from "../components/SkeletonLoading";
 import { Book, fetchSelectedBook, fetchBookList, fetchBook } from "./api";
 
 
+
+
 const FONT = '"Roboto", sans-serif';
+
+
 
 
 const ARCH_COLORS = [
@@ -26,15 +32,23 @@ const ARCH_COLORS = [
 ];
 
 
+
+
 const FALLBACK_COVER =
   "https://firebasestorage.googleapis.com/v0/b/summaristt.appspot.com/o/books%2Fimages%2Fthe-lean-startup.png?alt=media&token=087bb342-71d9-4c07-8b0d-4dd1f06a5aa2";
+
+
 
 
 const PRELOAD_TIMEOUT_MS = 4000;
 
 
+
+
 const ROW_CLASS =
-  "flex gap-10 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "flex gap-6 overflow-x-auto pb-4 md:gap-10 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
+
 
 
 function archColor(id: unknown) {
@@ -45,6 +59,8 @@ function archColor(id: unknown) {
   }
   return ARCH_COLORS[h % ARCH_COLORS.length];
 }
+
+
 
 
 function preloadImage(src?: string): Promise<void> {
@@ -58,6 +74,8 @@ function preloadImage(src?: string): Promise<void> {
 }
 
 
+
+
 function preloadAssets(books: Book[]): Promise<unknown> {
   const all = Promise.all(
     books.flatMap((b) => [preloadImage(b.imageLink), loadDuration(b.audioLink)])
@@ -67,13 +85,19 @@ function preloadAssets(books: Book[]): Promise<unknown> {
 }
 
 
+
+
 function CardCover({ book }: { book: Book }) {
   const [failed, setFailed] = useState(false);
+
+
 
 
   useEffect(() => {
     setFailed(false);
   }, [book.imageLink]);
+
+
 
 
   return (
@@ -104,6 +128,8 @@ function CardCover({ book }: { book: Book }) {
 }
 
 
+
+
 export default function ForYouPage() {
   const { user, ready, openAuthModal } = useAuth();
   const [selected, setSelected] = useState<Book | null>(null);
@@ -114,11 +140,15 @@ export default function ForYouPage() {
   const [coverFailed, setCoverFailed] = useState(false);
 
 
+
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
     setLoaded(false);
     setError(null);
+
+
 
 
     Promise.all([
@@ -148,15 +178,21 @@ export default function ForYouPage() {
       });
 
 
+
+
     return () => {
       cancelled = true;
     };
   }, [user]);
 
 
+
+
   useEffect(() => {
     setCoverFailed(false);
   }, [selected?.imageLink]);
+
+
 
 
   if (ready && !user) {
@@ -178,7 +214,11 @@ export default function ForYouPage() {
   }
 
 
+
+
   const showSkeleton = !ready || !loaded;
+
+
 
 
   const renderCard = (book: Book) => (
@@ -188,9 +228,11 @@ export default function ForYouPage() {
       className="flex w-[172px] shrink-0 cursor-pointer flex-col items-start"
     >
       <CardCover book={book} />
-      <span className="mt-1 text-base font-bold leading-tight">{book.title}</span>
-      <span className="mt-1 text-sm text-[#394547]">{book.author}</span>
-      <span className="mt-1 text-sm font-light leading-snug text-[#394547]">
+      <span className="mt-1 text-sm font-bold leading-tight md:text-base">
+        {book.title}
+      </span>
+      <span className="mt-1 text-xs text-[#394547] md:text-sm">{book.author}</span>
+      <span className="mt-1 text-xs font-light leading-snug text-[#394547] md:text-sm">
         {book.subTitle}
       </span>
       <div className="mt-2 flex items-center gap-4">
@@ -203,9 +245,13 @@ export default function ForYouPage() {
   );
 
 
+
+
   const href = selected ? `/book/${selected.id}` : "/for-you";
   const coverSrc =
     !coverFailed && selected?.imageLink ? selected.imageLink : FALLBACK_COVER;
+
+
 
 
   const link: CSSProperties = {
@@ -213,7 +259,10 @@ export default function ForYouPage() {
     color: "#032b41",
     fontFamily: FONT,
     boxSizing: "border-box",
+    overflowWrap: "anywhere",
   };
+
+
 
 
   const cover: CSSProperties = {
@@ -268,6 +317,7 @@ export default function ForYouPage() {
   const row: CSSProperties = {
     display: "flex",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: 8,
     marginTop: 15,
   };
@@ -291,34 +341,46 @@ export default function ForYouPage() {
   };
 
 
+
+
   return (
-    <div style={{ fontFamily: FONT }}>
+    <div className="w-full min-w-0" style={{ fontFamily: FONT }}>
       <SearchBar />
 
 
-      <main className="mx-auto max-w-[1022px] px-4 pb-20 pt-10 text-[#032b41] md:px-6">
+
+
+      <main className="mx-auto max-w-[1022px] px-6 pb-20 pt-10 text-[#032b41] max-[300px]:px-3">
         {error && <p className="mb-6 text-red-600">{error}</p>}
+
+
 
 
         {showSkeleton && <ForYouSkeleton />}
 
 
+
+
         {!showSkeleton && selected && (
-          <section className="mb-14">
-            <h2 className="mb-6 text-2xl font-bold">Selected just for you</h2>
-            <div className="box-border flex max-w-full flex-col items-start gap-4 bg-[#fdf1d8] p-6 md:h-[188px] md:w-[681px] md:flex-row md:gap-0">
+          <section className="mb-6 md:mb-14">
+            <h2 className="mb-6 text-xl font-bold md:text-2xl">Selected just for you</h2>
+            <div className="box-border flex w-full max-w-full flex-col items-start gap-4 bg-[#fdf1d8] p-4 max-[300px]:p-3 md:p-6 lg:h-[188px] lg:w-[681px] lg:flex-row lg:gap-0">
               <Link
                 href={href}
-                className="block text-base leading-[19px] text-[#032b41] md:w-[257px] md:shrink-0 md:pr-6"
+                className="block text-sm leading-[19px] text-[#032b41] md:text-base lg:w-[257px] lg:shrink-0 lg:pr-6"
               >
                 {selected.subTitle}
               </Link>
 
 
-              <div className="hidden h-[140px] w-px shrink-0 bg-[#c4c4c4] md:mx-6 md:block" />
 
 
-              <div className="flex min-w-0 items-start">
+              <div className="hidden h-[140px] w-px shrink-0 bg-[#c4c4c4] lg:mx-6 lg:block" />
+
+
+
+
+              <div className="flex w-full min-w-0 items-start max-[400px]:flex-col max-[400px]:gap-3 lg:w-auto">
                 <Link href={href} style={cover}>
                   <div style={arch} />
                   <img
@@ -328,6 +390,8 @@ export default function ForYouPage() {
                     onError={() => setCoverFailed(true)}
                   />
                 </Link>
+
+
 
 
                 <div style={info}>
@@ -352,11 +416,13 @@ export default function ForYouPage() {
         )}
 
 
+
+
         {!showSkeleton && (
           <>
-            <section className="mb-14">
-              <h2 className="mb-1 text-2xl font-bold">Recommended For You</h2>
-              <p className="mb-6 text-base font-light text-[#394547]">
+            <section className="mb-6 md:mb-14">
+              <h2 className="mb-1 text-xl font-bold md:text-2xl">Recommended For You</h2>
+              <p className="mb-6 text-sm font-light text-[#394547] md:text-base">
                 We think you&apos;ll like these
               </p>
               <div className={ROW_CLASS}>
@@ -365,9 +431,11 @@ export default function ForYouPage() {
             </section>
 
 
-            <section className="mb-14">
-              <h2 className="mb-1 text-2xl font-bold">Suggested Books</h2>
-              <p className="mb-6 text-base font-light text-[#394547]">
+
+
+            <section className="mb-6 md:mb-14">
+              <h2 className="mb-1 text-xl font-bold md:text-2xl">Suggested Books</h2>
+              <p className="mb-6 text-sm font-light text-[#394547] md:text-base">
                 Browse those books
               </p>
               <div className={ROW_CLASS}>

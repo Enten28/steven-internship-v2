@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useRef, useState, CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { FiPlay, FiPause } from "react-icons/fi";
@@ -9,7 +10,9 @@ import SearchBar from "../../components/SearchBar";
 import { Book, fetchBook } from "../../for-you/api";
 import { useFontSize, FONT_SIZES } from "../FontSizeContext";
 
+
 const finishedKey = (email: string) => `summarist_finished_${email}`;
+
 
 function markFinished(email: string, bookId: string) {
   try {
@@ -25,6 +28,7 @@ function markFinished(email: string, bookId: string) {
   }
 }
 
+
 function formatTime(seconds: number) {
   if (!isFinite(seconds) || seconds < 0) return "00:00";
   const m = Math.floor(seconds / 60).toString().padStart(2, "0");
@@ -32,11 +36,12 @@ function formatTime(seconds: number) {
   return `${m}:${s}`;
 }
 
+
 function PlayerSkeleton() {
   return (
     <>
       <div
-        className="mx-auto max-w-[800px] animate-pulse px-6 pb-[140px] pt-10"
+        className="mx-auto max-w-[800px] animate-pulse px-6 pb-[220px] pt-10 lg:pb-[140px]"
         aria-busy="true"
         aria-label="Loading player"
       >
@@ -52,7 +57,8 @@ function PlayerSkeleton() {
         <div className="mb-3 h-4 w-9/12 rounded bg-gray-200" />
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-40 grid h-20 animate-pulse grid-cols-[1fr_auto_1fr] items-center bg-[#032b41] px-10">
+
+      <div className="fixed bottom-0 left-0 right-0 z-[60] box-border grid h-20 animate-pulse grid-cols-[1fr_auto_1fr] items-center bg-[#032b41] px-4 md:px-10">
         <div className="flex items-center gap-3">
           <div className="h-12 w-12 bg-[#1f4a63]" />
           <div>
@@ -65,11 +71,12 @@ function PlayerSkeleton() {
           <div className="h-10 w-10 rounded-full bg-[#1f4a63]" />
           <div className="h-7 w-7 rounded-full bg-[#1f4a63]" />
         </div>
-        <div className="mr-[68px] h-3 w-[400px] max-w-full justify-self-end rounded bg-[#1f4a63]" />
+        <div className="h-3 w-[400px] max-w-full justify-self-end rounded bg-[#1f4a63] xl:mr-[68px]" />
       </div>
     </>
   );
 }
+
 
 const page: CSSProperties = {
   maxWidth: 800,
@@ -78,29 +85,16 @@ const page: CSSProperties = {
   color: "#032b41",
 };
 
+
 const headerStyle: CSSProperties = {
   paddingBottom: 20,
   borderBottom: "1px solid #e5ebe9",
   marginBottom: 40,
 };
 
+
 const titleStyle: CSSProperties = { fontSize: 24, fontWeight: 700, margin: 0 };
 
-const barStyle: CSSProperties = {
-  position: "fixed",
-  left: 0,
-  right: 0,
-  bottom: 0,
-  height: 80,
-  zIndex: 40,
-  background: "#032b41",
-  color: "#fff",
-  display: "grid",
-  gridTemplateColumns: "1fr auto 1fr",
-  alignItems: "center",
-  padding: "0 40px",
-  boxSizing: "border-box",
-};
 
 const infoStyle: CSSProperties = {
   display: "flex",
@@ -110,12 +104,14 @@ const infoStyle: CSSProperties = {
   justifySelf: "start",
 };
 
+
 const coverStyle: CSSProperties = {
   width: 48,
   height: 48,
   objectFit: "cover",
   flexShrink: 0,
 };
+
 
 const barTitleStyle: CSSProperties = {
   fontSize: 14,
@@ -125,6 +121,7 @@ const barTitleStyle: CSSProperties = {
   textOverflow: "ellipsis",
 };
 
+
 const barAuthorStyle: CSSProperties = {
   fontSize: 13,
   color: "#b0bec5",
@@ -133,6 +130,7 @@ const barAuthorStyle: CSSProperties = {
   textOverflow: "ellipsis",
 };
 
+
 const controlsStyle: CSSProperties = {
   display: "flex",
   alignItems: "center",
@@ -140,15 +138,14 @@ const controlsStyle: CSSProperties = {
   gap: 24,
 };
 
+
 const timeRowStyle: CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: 12,
-  width: 400,
-  justifySelf: "end",
-  marginRight: 68,
   fontSize: 13,
 };
+
 
 export default function PlayerClient({ id }: { id: string }) {
   const { user, ready, openAuthModal } = useAuth();
@@ -163,6 +160,7 @@ export default function PlayerClient({ id }: { id: string }) {
   const [duration, setDuration] = useState(0);
   const [coverFailed, setCoverFailed] = useState(false);
 
+
   useEffect(() => {
     let cancelled = false;
     setBook(null);
@@ -173,6 +171,7 @@ export default function PlayerClient({ id }: { id: string }) {
     setDuration(0);
     setCoverFailed(false);
 
+
     fetchBook(id)
       .then((b) => {
         if (!cancelled) setBook(b);
@@ -181,19 +180,24 @@ export default function PlayerClient({ id }: { id: string }) {
         if (!cancelled) setError(`Could not load this book. (${e.message})`);
       });
 
+
     return () => {
       cancelled = true;
     };
   }, [id]);
 
+
   const blocked =
     !!user && !!book && book.subscriptionRequired && user.plan === "basic";
+
 
   useEffect(() => {
     if (blocked) router.replace("/choose-plan");
   }, [blocked, router]);
 
+
   const hasAudio = !!book?.audioLink;
+
 
   useEffect(() => {
     const a = audioRef.current;
@@ -203,7 +207,9 @@ export default function PlayerClient({ id }: { id: string }) {
     }
   });
 
+
   if (!ready) return <PlayerSkeleton />;
+
 
   if (!user) {
     return (
@@ -231,10 +237,13 @@ export default function PlayerClient({ id }: { id: string }) {
     );
   }
 
+
   if (error) return <p style={{ padding: 40, color: "#dc2626" }}>{error}</p>;
   if (!book || blocked) return <PlayerSkeleton />;
 
+
   const audioUsable = hasAudio && !audioError;
+
 
   const togglePlay = () => {
     const a = audioRef.current;
@@ -246,6 +255,7 @@ export default function PlayerClient({ id }: { id: string }) {
     }
   };
 
+
   const skip = (seconds: number) => {
     const a = audioRef.current;
     if (!a || !audioUsable) return;
@@ -254,11 +264,13 @@ export default function PlayerClient({ id }: { id: string }) {
     setCurrent(a.currentTime);
   };
 
+
   const seek = (value: number) => {
     const a = audioRef.current;
     if (a) a.currentTime = value;
     setCurrent(value);
   };
+
 
   const buttonBase: CSSProperties = {
     background: "none",
@@ -269,12 +281,14 @@ export default function PlayerClient({ id }: { id: string }) {
     opacity: audioUsable ? 1 : 0.5,
   };
 
+
   const iconButton: CSSProperties = {
     ...buttonBase,
     fontSize: 30,
     display: "flex",
     alignItems: "center",
   };
+
 
   const playButton: CSSProperties = {
     ...buttonBase,
@@ -290,6 +304,7 @@ export default function PlayerClient({ id }: { id: string }) {
     paddingLeft: playing ? 0 : 2,
   };
 
+
   const summaryStyle: CSSProperties = {
     fontSize: "calc(18px * var(--reader-scale, 1))",
     lineHeight: 1.5,
@@ -297,15 +312,20 @@ export default function PlayerClient({ id }: { id: string }) {
     margin: 0,
   };
 
+
   return (
     <>
       <SearchBar />
-      <main style={page}>
+      <main
+        className="pb-[220px] lg:pb-[140px]"
+        style={{ ...page, paddingBottom: undefined }}
+      >
         <div style={headerStyle}>
           <h1 style={titleStyle}>{book.title}</h1>
         </div>
         <p style={summaryStyle}>{book.summary}</p>
       </main>
+
 
       {hasAudio && (
         <audio
@@ -332,7 +352,8 @@ export default function PlayerClient({ id }: { id: string }) {
         />
       )}
 
-      <div style={barStyle}>
+
+      <div className="fixed bottom-0 left-0 right-0 z-[60] box-border grid grid-cols-1 items-center gap-3 bg-[#032b41] px-4 py-3 text-white md:px-10 lg:h-20 lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:py-0">
         <div style={infoStyle}>
           {book.imageLink && !coverFailed ? (
             <img
@@ -355,6 +376,7 @@ export default function PlayerClient({ id }: { id: string }) {
             </div>
           </div>
         </div>
+
 
         <div style={controlsStyle}>
           <button
@@ -386,7 +408,11 @@ export default function PlayerClient({ id }: { id: string }) {
           </button>
         </div>
 
-        <div style={timeRowStyle}>
+
+        <div
+          className="w-full min-w-0 max-w-[400px] justify-self-center lg:justify-self-end xl:mr-[68px]"
+          style={timeRowStyle}
+        >
           <span style={{ width: 40, textAlign: "right" }}>
             {formatTime(current)}
           </span>
@@ -401,6 +427,7 @@ export default function PlayerClient({ id }: { id: string }) {
             onChange={(e) => seek(Number(e.target.value))}
             style={{
               flex: 1,
+              minWidth: 0,
               accentColor: "#fff",
               cursor: audioUsable && duration ? "pointer" : "not-allowed",
             }}

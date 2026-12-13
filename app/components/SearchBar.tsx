@@ -1,13 +1,16 @@
 "use client";
 
 
+
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FiSearch, FiX } from "react-icons/fi";
 
 
+
 const SEARCH_URL =
   "https://us-central1-summaristt.cloudfunctions.net/getBooksByAuthorOrTitle?search=";
+
 
 
 type Result = {
@@ -19,6 +22,7 @@ type Result = {
 };
 
 
+
 export default function SearchBar() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Result[]>([]);
@@ -26,6 +30,7 @@ export default function SearchBar() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
+
 
 
   useEffect(() => {
@@ -64,6 +69,7 @@ export default function SearchBar() {
   }, [query]);
 
 
+
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false);
@@ -73,6 +79,7 @@ export default function SearchBar() {
   }, []);
 
 
+
   const clear = () => {
     setQuery("");
     setResults([]);
@@ -80,12 +87,14 @@ export default function SearchBar() {
   };
 
 
+
   const showPanel = open && query.trim().length > 0;
+
 
 
   return (
     <header className="relative z-40 border-b border-[#f1f6f4]">
-      <div className="mx-auto flex max-w-[1022px] justify-end px-4 py-5 md:px-6">
+      <div className="mx-auto flex max-w-[1022px] justify-end py-5 pl-4 pr-16 md:px-6">
         <div ref={boxRef} className="relative w-full max-w-[340px]">
           <div className="flex h-10 items-center gap-3 rounded bg-[#f1f6f4] px-4 text-[#032b41]">
             <input
@@ -110,6 +119,7 @@ export default function SearchBar() {
               {query ? <FiX /> : <FiSearch />}
             </button>
           </div>
+
 
 
           {showPanel && (
