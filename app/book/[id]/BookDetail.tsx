@@ -89,6 +89,9 @@ export default function BookDetail({ id }: { id: string }) {
 
   const startBook = () => {
     if (!user) return openAuthModal();
+    if (book.subscriptionRequired && user.plan === "basic") {
+      return router.push("/choose-plan");
+    }
     router.push(`/player/${book.id}`);
   };
 

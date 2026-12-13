@@ -9,7 +9,9 @@ import {
   ReactNode,
 } from "react";
 
-type User = { email: string; guest: boolean };
+export type Plan = "basic" | "premium" | "premium-plus";
+
+type User = { email: string; guest: boolean; plan: Plan };
 
 type AuthContextType = {
   user: User | null;
@@ -48,7 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(SESSION_KEY);
-      if (saved) setUser(JSON.parse(saved));
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setUser({ ...parsed, plan: parsed.plan ?? "basic" });
+      }
     } catch {
       localStorage.removeItem(SESSION_KEY);
     }
@@ -74,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (users[e]) return "An account with this email already exists.";
     users[e] = password;
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    saveSession({ email: e, guest: false });
+    saveSession({ email: e, guest: false, plan: "basic" });
     return null;
   };
 
@@ -83,11 +88,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const users = readUsers();
     if (!users[e] || users[e] !== password)
       return "Incorrect email or password.";
-    saveSession({ email: e, guest: false });
+    saveSession({ email: e, guest: false, plan: "basic" });
     return null;
   };
 
-  const loginAsGuest = () => saveSession({ email: "Guest", guest: true });
+  const loginAsGuest = () =>
+    saveSession({ email: "Guest", guest: true, plan: "basic" });
 
   const logout = () => saveSession(null);
 

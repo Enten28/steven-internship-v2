@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { FiPlay, FiPause } from "react-icons/fi";
 import { MdReplay10, MdForward10 } from "react-icons/md";
 import { useAuth } from "../../components/AuthContext";
@@ -122,6 +123,7 @@ const timeRowStyle: CSSProperties = {
 export default function PlayerClient({ id }: { id: string }) {
   const { user, ready, openAuthModal } = useAuth();
   const { index } = useFontSize();
+  const router = useRouter();
   const audioRef = useRef<HTMLAudioElement>(null);
   const [book, setBook] = useState<Book | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,6 +137,13 @@ export default function PlayerClient({ id }: { id: string }) {
       .then(setBook)
       .catch((e) => setError(`Could not load this book. (${e.message})`));
   }, [id]);
+
+  const blocked =
+    !!user && !!book && book.subscriptionRequired && user.plan === "basic";
+
+  useEffect(() => {
+    if (blocked) router.replace("/choose-plan");
+  }, [blocked, router]);
 
   if (!ready) return <p style={{ padding: 40 }}>Loading...</p>;
 
@@ -166,6 +175,7 @@ export default function PlayerClient({ id }: { id: string }) {
 
   if (error) return <p style={{ padding: 40, color: "#dc2626" }}>{error}</p>;
   if (!book) return <p style={{ padding: 40 }}>Loading...</p>;
+  if (blocked) return <p style={{ padding: 40 }}>Redirecting...</p>;
 
   const togglePlay = () => {
     const a = audioRef.current;
