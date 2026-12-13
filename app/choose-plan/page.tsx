@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { FaFileAlt, FaSeedling, FaHandshake } from "react-icons/fa";
 import { useAuth } from "../components/AuthContext";
 import { ChoosePlanSkeleton } from "../components/SkeletonLoading";
-import { app } from "../lib/firebase";
-import { getCheckoutUrl, PRICE_IDS } from "../lib/subscription";
 
 const PLANS = [
   {
@@ -33,26 +32,18 @@ const FEATURES = [
 ];
 
 export default function ChoosePlanPage() {
-  const { user, ready, openAuthModal } = useAuth();
+  const { user, ready, openAuthModal, setPlan } = useAuth();
+  const router = useRouter();
   const [selected, setSelected] = useState<"premium" | "premium-plus">("premium-plus");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   if (!ready) return <ChoosePlanSkeleton />;
 
   const plan = PLANS.find((p) => p.id === selected)!;
 
-  const buy = async (choice: "premium" | "premium-plus") => {
-    if (!user) return openAuthModal();
-    try {
-      setBusy(true);
-      setError(null);
-      const url = await getCheckoutUrl(app, PRICE_IDS[choice]);
-      window.location.assign(url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start checkout.");
-      setBusy(false);
-    }
+  const buy = (choice: "premium" | "premium-plus") => {
+    if (!user || user.guest) return openAuthModal();
+    setPlan(choice);
+    router.push("/settings");
   };
 
   return (
@@ -117,13 +108,11 @@ export default function ChoosePlanPage() {
 
         <button
           type="button"
-          disabled={busy}
           onClick={() => buy(selected)}
-          className="mt-8 h-12 w-[300px] max-w-full cursor-pointer rounded bg-[#2bd97c] text-base font-medium text-[#032b41] transition-colors hover:bg-[#20ba68] disabled:cursor-wait disabled:opacity-60"
+          className="mt-8 h-12 w-[300px] max-w-full cursor-pointer rounded bg-[#2bd97c] text-base font-medium text-[#032b41] transition-colors hover:bg-[#20ba68]"
         >
-          {busy ? "Redirecting..." : plan.button}
+          {plan.button}
         </button>
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         <p className="mt-4 text-center text-xs text-[#6b757b]">{plan.footer}</p>
       </section>
     </div>

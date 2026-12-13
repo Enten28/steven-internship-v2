@@ -8,29 +8,36 @@ import {
   useState,
   ReactNode,
 } from "react";
+import AuthModal from "./AuthModal";
 
 export type Plan = "basic" | "premium" | "premium-plus";
 
-type User = { email: string; guest: boolean; plan: Plan };
+export type User = {
+  email: string;
+  guest: boolean;
+  plan: Plan;
+};
+
+type StoredUser = { password: string; plan: Plan };
+type UserMap = Record<string, StoredUser>;
 
 type AuthContextType = {
   user: User | null;
   ready: boolean;
+  authModalOpen: boolean;
+  openAuthModal: () => void;
+  closeAuthModal: () => void;
   login: (email: string, password: string) => string | null;
   register: (email: string, password: string) => string | null;
   loginAsGuest: () => void;
   logout: () => void;
-  isAuthModalOpen: boolean;
-  openAuthModal: () => void;
-  closeAuthModal: () => void;
+  setPlan: (plan: Plan) => void;
 };
-
-const AuthContext = createContext<AuthContextType | null>(null);
 
 const USERS_KEY = "summarist_users";
 const SESSION_KEY = "summarist_session";
 
-function readUsers(): Record<string, string> {
+function readUsers(): UserMap {
   try {
     return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
   } catch {
@@ -38,80 +45,97 @@ function readUsers(): Record<string, string> {
   }
 }
 
-function normalizeEmail(email: string) {
-  return email.trim().toLowerCase();
+function writeUsers(users: UserMap) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(users));
 }
+
+function writeSession(user: User | null) {
+  if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+  else localStorage.removeItem(SESSION_KEY);
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(SESSION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setUser({ ...parsed, plan: parsed.plan ?? "basic" });
-      }
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (raw) setUser(JSON.parse(raw));
     } catch {
-      localStorage.removeItem(SESSION_KEY);
+      setUser(null);
     }
     setReady(true);
   }, []);
 
-  const openAuthModal = useCallback(() => setIsAuthModalOpen(true), []);
-  const closeAuthModal = useCallback(() => setIsAuthModalOpen(false), []);
+  const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
+  const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
-  const saveSession = (u: User | null) => {
-    setUser(u);
-    try {
-      if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u));
-      else localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // localStorage unavailable; session lasts until refresh
+  const signIn = useCallback((email: string, password: string) => {
+    const key = email.trim().toLowerCase();
+    if (!key) return "Please enter an email.";
+    if (!password) return "Please enter a password.";
+
+    const users = readUsers();
+    if (!users[key]) {
+      users[key] = { password, plan: "basic" };
+      writeUsers(users);
     }
-  };
 
-  const register = (email: string, password: string) => {
-    const e = normalizeEmail(email);
-    const users = readUsers();
-    if (users[e]) return "An account with this email already exists.";
-    users[e] = password;
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    saveSession({ email: e, guest: false, plan: "basic" });
+    const next: User = { email: key, guest: false, plan: users[key].plan };
+    setUser(next);
+    writeSession(next);
     return null;
-  };
+  }, []);
 
-  const login = (email: string, password: string) => {
-    const e = normalizeEmail(email);
-    const users = readUsers();
-    if (!users[e] || users[e] !== password)
-      return "Incorrect email or password.";
-    saveSession({ email: e, guest: false, plan: "basic" });
-    return null;
-  };
+  const loginAsGuest = useCallback(() => {
+    const next: User = { email: "guest", guest: true, plan: "basic" };
+    setUser(next);
+    writeSession(next);
+  }, []);
 
-  const loginAsGuest = () =>
-    saveSession({ email: "Guest", guest: true, plan: "basic" });
+  const logout = useCallback(() => {
+    setUser(null);
+    writeSession(null);
+  }, []);
 
-  const logout = () => saveSession(null);
+  const setPlan = useCallback((plan: Plan) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const next = { ...prev, plan };
+      writeSession(next);
+      if (!prev.guest) {
+        const users = readUsers();
+        users[prev.email] = {
+          password: users[prev.email]?.password ?? "",
+          plan,
+        };
+        writeUsers(users);
+      }
+      return next;
+    });
+  }, []);
 
   return (
     <AuthContext.Provider
       value={{
         user,
         ready,
-        login,
-        register,
-        loginAsGuest,
-        logout,
-        isAuthModalOpen,
+        authModalOpen,
         openAuthModal,
         closeAuthModal,
+        login: signIn,
+        register: signIn,
+        loginAsGuest,
+        logout,
+        setPlan,
       }}
     >
       {children}
+      {authModalOpen && <AuthModal onClose={closeAuthModal} />}
     </AuthContext.Provider>
   );
 }

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import BookDetail from "./BookDetail";
+import SearchBar from "../../components/SearchBar";
 import { BookDetailSkeleton } from "../../components/SkeletonLoading";
 
 type Props = {
@@ -13,8 +14,11 @@ async function BookContent({ params }: Props) {
 
 export default function BookPage(props: Props) {
   return (
-    <Suspense fallback={<BookDetailSkeleton />}>
-      <BookContent {...props} />
-    </Suspense>
+    <>
+      <SearchBar />
+      <Suspense fallback={<BookDetailSkeleton />}>
+        <BookContent {...props} />
+      </Suspense>
+    </>
   );
 }

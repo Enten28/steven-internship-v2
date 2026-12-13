@@ -26,6 +26,9 @@ const FALLBACK_COVER =
 
 const PRELOAD_TIMEOUT_MS = 4000;
 
+const ROW_CLASS =
+  "flex gap-10 overflow-x-auto pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+
 function archColor(id: unknown) {
   const key = String(id ?? "");
   let h = 0;
@@ -141,7 +144,7 @@ export default function ForYouPage() {
   if (ready && !user) {
     return (
       <section
-        className="px-10 py-32 text-center text-[#032b41]"
+        className="px-6 py-32 text-center text-[#032b41] md:px-10"
         style={{ fontFamily: FONT }}
       >
         <h1 className="mb-6 text-[28px] font-bold">Log in to see your books</h1>
@@ -163,17 +166,11 @@ export default function ForYouPage() {
     (b.title ?? "").toLowerCase().includes(q) ||
     (b.author ?? "").toLowerCase().includes(q);
 
-  const allBooks = [selected, ...recommended, ...suggested].filter(
-    (b, i, arr): b is Book =>
-      !!b && arr.findIndex((x) => x && String(x.id) === String(b.id)) === i
-  );
-  const results = q ? allBooks.filter(matches) : [];
-
   const renderCard = (book: Book) => (
     <Link
       key={String(book.id)}
       href={`/book/${book.id}`}
-      className="flex w-[172px] shrink-0 flex-col items-start"
+      className="flex w-[172px] shrink-0 cursor-pointer flex-col items-start"
     >
       <CardCover book={book} />
       <span className="mt-1 text-base font-bold leading-tight">{book.title}</span>
@@ -201,35 +198,6 @@ export default function ForYouPage() {
     boxSizing: "border-box",
   };
 
-  // Measurements taken from the live Selected box (681 x 188, 24px padding).
-  const box: CSSProperties = {
-    display: "flex",
-    alignItems: "flex-start",
-    width: 681,
-    maxWidth: "100%",
-    height: 188,
-    boxSizing: "border-box",
-    padding: 24,
-    background: "#fdf1d8",
-  };
-  const subtitle: CSSProperties = {
-    ...link,
-    display: "block",
-    width: 257,
-    flexShrink: 0,
-    paddingRight: 24,
-    textAlign: "left",
-    fontSize: 16,
-    fontWeight: 400,
-    lineHeight: "19px",
-  };
-  const divider: CSSProperties = {
-    width: 1,
-    height: 140,
-    flexShrink: 0,
-    background: "#c4c4c4",
-    margin: "0 24px",
-  };
   const cover: CSSProperties = {
     position: "relative",
     display: "block",
@@ -270,7 +238,6 @@ export default function ForYouPage() {
     fontSize: 16,
     fontWeight: 700,
     lineHeight: "20px",
-    whiteSpace: "nowrap",
   };
   const author: CSSProperties = {
     ...link,
@@ -308,53 +275,21 @@ export default function ForYouPage() {
   return (
     <div style={{ fontFamily: FONT }}>
       <header className="border-b border-[#f1f6f4]">
-        <div className="mx-auto flex max-w-[1022px] justify-end py-5">
-          <div className="relative">
-            <div className="flex h-10 w-[340px] items-center gap-3 rounded bg-[#f1f6f4] px-4 text-[#032b41]">
-              <input
-                placeholder="Search for books"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="flex-1 bg-transparent text-sm outline-none"
-                style={{ fontFamily: FONT }}
-              />
-              <FiSearch />
-            </div>
-
-            {q && (
-              <ul className="absolute left-0 top-12 z-20 max-h-[360px] w-[340px] overflow-y-auto rounded border border-[#e1e7ea] bg-white shadow-lg">
-                {results.length === 0 ? (
-                  <li className="px-4 py-3 text-sm text-[#394547]">No books found</li>
-                ) : (
-                  results.map((book) => (
-                    <li key={String(book.id)}>
-                      <Link
-                        href={`/book/${book.id}`}
-                        onClick={() => setQuery("")}
-                        className="flex items-center gap-3 px-4 py-3 hover:bg-[#f1f6f4]"
-                      >
-                        <img
-                          src={book.imageLink}
-                          alt={book.title}
-                          className="h-14 w-10 shrink-0 object-cover"
-                        />
-                        <span className="flex min-w-0 flex-col">
-                          <span className="truncate text-sm font-bold">{book.title}</span>
-                          <span className="truncate text-xs text-[#394547]">
-                            {book.author}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))
-                )}
-              </ul>
-            )}
+        <div className="mx-auto flex max-w-[1022px] justify-end px-4 py-5 md:px-6">
+          <div className="flex h-10 w-full max-w-[340px] items-center gap-3 rounded bg-[#f1f6f4] px-4 text-[#032b41]">
+            <input
+              placeholder="Search for books"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              style={{ fontFamily: FONT }}
+            />
+            <FiSearch />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1022px] pb-20 pt-10 text-[#032b41]">
+      <main className="mx-auto max-w-[1022px] px-4 pb-20 pt-10 text-[#032b41] md:px-6">
         {error && <p className="mb-6 text-red-600">{error}</p>}
 
         {showSkeleton && <ForYouSkeleton />}
@@ -362,37 +297,42 @@ export default function ForYouPage() {
         {!showSkeleton && selected && (
           <section className="mb-14">
             <h2 className="mb-6 text-2xl font-bold">Selected just for you</h2>
-            <div style={box}>
-              <Link href={href} style={subtitle}>
+            <div className="box-border flex max-w-full flex-col items-start gap-4 bg-[#fdf1d8] p-6 md:h-[188px] md:w-[681px] md:flex-row md:gap-0">
+              <Link
+                href={href}
+                className="block text-base leading-[19px] text-[#032b41] md:w-[257px] md:shrink-0 md:pr-6"
+              >
                 {selected.subTitle}
               </Link>
 
-              <div style={divider} />
+              <div className="hidden h-[140px] w-px shrink-0 bg-[#c4c4c4] md:mx-6 md:block" />
 
-              <Link href={href} style={cover}>
-                <div style={arch} />
-                <img
-                  src={coverSrc}
-                  alt={selected.title}
-                  style={coverImg}
-                  onError={() => setCoverFailed(true)}
-                />
-              </Link>
+              <div className="flex min-w-0 items-start">
+                <Link href={href} style={cover}>
+                  <div style={arch} />
+                  <img
+                    src={coverSrc}
+                    alt={selected.title}
+                    style={coverImg}
+                    onError={() => setCoverFailed(true)}
+                  />
+                </Link>
 
-              <div style={info}>
-                <Link href={href} style={title}>
-                  {selected.title}
-                </Link>
-                <Link href={href} style={author}>
-                  {selected.author}
-                </Link>
-                <div style={row}>
-                  <Link href={href} aria-label="Play" style={playBtn}>
-                    <FiPlay />
+                <div style={info}>
+                  <Link href={href} style={title}>
+                    {selected.title}
                   </Link>
-                  <Link href={href} style={duration}>
-                    <BookDuration audioLink={selected.audioLink} variant="long" />
+                  <Link href={href} style={author}>
+                    {selected.author}
                   </Link>
+                  <div style={row}>
+                    <Link href={href} aria-label="Play" style={playBtn}>
+                      <FiPlay />
+                    </Link>
+                    <Link href={href} style={duration}>
+                      <BookDuration audioLink={selected.audioLink} variant="long" />
+                    </Link>
+                  </div>
                 </div>
               </div>
             </div>
@@ -406,8 +346,8 @@ export default function ForYouPage() {
               <p className="mb-6 text-base font-light text-[#394547]">
                 We think you&apos;ll like these
               </p>
-              <div className="flex gap-10 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {recommended.map(renderCard)}
+              <div className={ROW_CLASS}>
+                {recommended.filter(matches).map(renderCard)}
               </div>
             </section>
 
@@ -416,8 +356,8 @@ export default function ForYouPage() {
               <p className="mb-6 text-base font-light text-[#394547]">
                 Browse those books
               </p>
-              <div className="flex gap-10 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {suggested.map(renderCard)}
+              <div className={ROW_CLASS}>
+                {suggested.filter(matches).map(renderCard)}
               </div>
             </section>
           </>

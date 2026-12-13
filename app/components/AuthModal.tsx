@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AiOutlineUser, AiOutlineClose } from "react-icons/ai";
 import { useAuth } from "./AuthContext";
+import "../summarist.css";
 
 type View = "login" | "register";
 
