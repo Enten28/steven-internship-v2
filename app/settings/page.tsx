@@ -30,10 +30,10 @@ export default function SettingsPage() {
   if (!ready) return <SettingsSkeleton />;
 
   if (!user) {
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
       e.preventDefault();
       setError(null);
-      const err = login(formEmail.trim(), password);
+      const err = await login(formEmail.trim(), password);
       if (err) {
         setError(err);
         return;

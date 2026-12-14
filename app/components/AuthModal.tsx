@@ -9,12 +9,15 @@ import "../summarist.css";
 type View = "login" | "register";
 
 export default function AuthModal({ onClose }: { onClose: () => void }) {
-  const { login, register, loginAsGuest } = useAuth();
+  const { login, register, loginAsGuest, loginWithGoogle, resetPassword } =
+    useAuth();
   const router = useRouter();
   const [view, setView] = useState<View>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const isRegister = view === "register";
 
@@ -29,6 +32,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
   const switchView = () => {
     setView(isRegister ? "login" : "register");
     setError(null);
+    setInfo(null);
   };
 
   const finish = () => {
@@ -36,10 +40,18 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
     router.push("/for-you");
   };
 
+  const run = async (fn: () => Promise<string | null>) => {
+    setError(null);
+    setInfo(null);
+    setBusy(true);
+    const err = await fn();
+    setBusy(false);
+    if (err === null) finish();
+    else if (err) setError(err);
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-
     const trimmed = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(trimmed)) {
       setError("Please enter a valid email.");
@@ -49,20 +61,20 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
       setError("Password must be at least 6 characters.");
       return;
     }
-
-    const err = isRegister
-      ? register(trimmed, password)
-      : login(trimmed, password);
-    if (err) {
-      setError(err);
-      return;
-    }
-    finish();
+    run(() =>
+      isRegister ? register(trimmed, password) : login(trimmed, password)
+    );
   };
 
-  const guest = () => {
-    loginAsGuest();
-    finish();
+  const guest = () => run(loginAsGuest);
+  const google = () => run(loginWithGoogle);
+
+  const forgot = async () => {
+    setError(null);
+    setInfo(null);
+    const err = await resetPassword(email);
+    if (err) setError(err);
+    else setInfo("Password reset email sent. Check your inbox.");
   };
 
   return (
@@ -91,6 +103,7 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
             type="button"
             className="auth__btn auth__btn--guest"
             onClick={guest}
+            disabled={busy}
           >
             <span className="auth__btn-icon">
               <AiOutlineUser />
@@ -103,7 +116,8 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             className="auth__btn auth__btn--google"
-            onClick={() => setError("Google login isn't set up yet.")}
+            onClick={google}
+            disabled={busy}
           >
             <span className="auth__btn-icon auth__btn-icon--white">
               <img src="/assets/google.png" alt="" width={20} height={20} />
@@ -130,14 +144,21 @@ export default function AuthModal({ onClose }: { onClose: () => void }) {
             />
 
             {error && <p className="auth__error">{error}</p>}
+            {info && <p className="auth__info">{info}</p>}
 
-            <button type="submit" className="auth__btn auth__btn--submit">
+            <button
+              type="submit"
+              className="auth__btn auth__btn--submit"
+              disabled={busy}
+            >
               {isRegister ? "Sign up" : "Login"}
             </button>
           </form>
 
           {!isRegister && (
-            <p className="auth__forgot">Forgot your password?</p>
+            <p className="auth__forgot" onClick={forgot} role="button">
+              Forgot your password?
+            </p>
           )}
         </div>
 

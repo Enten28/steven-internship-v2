@@ -1,25 +1,23 @@
 "use client";
 
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
+  createContext, useCallback, useContext, useEffect, useState, ReactNode,
 } from "react";
-import AuthModal from "./AuthModal";
+import {
+  onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signInAnonymously, signOut,
+  GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail,
+} from "firebase/auth";
+import { auth } from "../lib/firebase";
 
 export type Plan = "basic" | "premium" | "premium-plus";
 
 export type User = {
+  uid: string;
   email: string;
   guest: boolean;
   plan: Plan;
 };
-
-type StoredUser = { password: string; plan: Plan };
-type UserMap = Record<string, StoredUser>;
 
 type AuthContextType = {
   user: User | null;
@@ -27,31 +25,34 @@ type AuthContextType = {
   authModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
-  login: (email: string, password: string) => string | null;
-  register: (email: string, password: string) => string | null;
-  loginAsGuest: () => void;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<string | null>;
+  register: (email: string, password: string) => Promise<string | null>;
+  loginAsGuest: () => Promise<string | null>;
+  loginWithGoogle: () => Promise<string | null>;
+  resetPassword: (email: string) => Promise<string | null>;
+  logout: () => Promise<void>;
   setPlan: (plan: Plan) => void;
 };
 
-const USERS_KEY = "summarist_users";
-const SESSION_KEY = "summarist_session";
-
-function readUsers(): UserMap {
-  try {
-    return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
-  } catch {
-    return {};
+function errorMessage(code: string): string {
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Incorrect email or password, or no account exists for this email.";
+    case "auth/invalid-email":
+      return "Please enter a valid email address.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists.";
+    case "auth/weak-password":
+      return "Password must be at least 6 characters.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Try again later.";
+    case "auth/operation-not-allowed":
+      return "This sign-in method is not enabled in Firebase.";
+    default:
+      return "Something went wrong. Please try again.";
   }
-}
-
-function writeUsers(users: UserMap) {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-function writeSession(user: User | null) {
-  if (user) localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  else localStorage.removeItem(SESSION_KEY);
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -62,80 +63,93 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (raw) setUser(JSON.parse(raw));
-    } catch {
-      setUser(null);
-    }
-    setReady(true);
+    const unsub = onAuthStateChanged(auth, (fb) => {
+      setUser((prev) =>
+        fb
+          ? {
+              uid: fb.uid,
+              email: fb.email ?? "",
+              guest: fb.isAnonymous,
+              plan: prev?.uid === fb.uid ? prev.plan : "basic",
+            }
+          : null
+      );
+      setReady(true);
+    });
+    return unsub;
   }, []);
 
   const openAuthModal = useCallback(() => setAuthModalOpen(true), []);
   const closeAuthModal = useCallback(() => setAuthModalOpen(false), []);
 
-  const signIn = useCallback((email: string, password: string) => {
-    const key = email.trim().toLowerCase();
-    if (!key) return "Please enter an email.";
+  const login = useCallback(async (email: string, password: string) => {
+    if (!email.trim()) return "Please enter an email.";
     if (!password) return "Please enter a password.";
-
-    const users = readUsers();
-    if (!users[key]) {
-      users[key] = { password, plan: "basic" };
-      writeUsers(users);
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      return null;
+    } catch (e: any) {
+      return errorMessage(e.code);
     }
-
-    const next: User = { email: key, guest: false, plan: users[key].plan };
-    setUser(next);
-    writeSession(next);
-    return null;
   }, []);
 
-  const loginAsGuest = useCallback(() => {
-    const next: User = { email: "guest", guest: true, plan: "basic" };
-    setUser(next);
-    writeSession(next);
+  const register = useCallback(async (email: string, password: string) => {
+    if (!email.trim()) return "Please enter an email.";
+    if (!password) return "Please enter a password.";
+    try {
+      await createUserWithEmailAndPassword(auth, email.trim(), password);
+      return null;
+    } catch (e: any) {
+      return errorMessage(e.code);
+    }
   }, []);
 
-  const logout = useCallback(() => {
-    setUser(null);
-    writeSession(null);
+  const loginAsGuest = useCallback(async () => {
+    try {
+      await signInAnonymously(auth);
+      return null;
+    } catch (e: any) {
+      return errorMessage(e.code);
+    }
+  }, []);
+
+  const loginWithGoogle = useCallback(async () => {
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+      return null;
+    } catch (e: any) {
+      if (e.code === "auth/popup-closed-by-user") return "";
+      return errorMessage(e.code);
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (email: string) => {
+    if (!email.trim()) return "Enter your email above first.";
+    try {
+      await sendPasswordResetEmail(auth, email.trim());
+      return null;
+    } catch (e: any) {
+      return errorMessage(e.code);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
   }, []);
 
   const setPlan = useCallback((plan: Plan) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const next = { ...prev, plan };
-      writeSession(next);
-      if (!prev.guest) {
-        const users = readUsers();
-        users[prev.email] = {
-          password: users[prev.email]?.password ?? "",
-          plan,
-        };
-        writeUsers(users);
-      }
-      return next;
-    });
+    setUser((prev) => (prev ? { ...prev, plan } : prev));
   }, []);
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        ready,
-        authModalOpen,
-        openAuthModal,
-        closeAuthModal,
-        login: signIn,
-        register: signIn,
-        loginAsGuest,
-        logout,
-        setPlan,
+        user, ready, authModalOpen, openAuthModal, closeAuthModal,
+        login, register, loginAsGuest, loginWithGoogle, resetPassword,
+        logout, setPlan,
       }}
     >
       {children}
-      {authModalOpen && <AuthModal onClose={closeAuthModal} />}
     </AuthContext.Provider>
   );
 }
