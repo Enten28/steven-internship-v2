@@ -63,17 +63,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (fb) => {
-      setUser((prev) =>
-        fb
-          ? {
-              uid: fb.uid,
-              email: fb.email ?? "",
-              guest: fb.isAnonymous,
-              plan: prev?.uid === fb.uid ? prev.plan : "basic",
-            }
-          : null
-      );
+    const unsub = onAuthStateChanged(auth, async (fb) => {
+      if (!fb) {
+        setUser(null);
+        setReady(true);
+        return;
+      }
+      let plan: Plan = "basic";
+      if (!fb.isAnonymous && fb.email) {
+        try {
+          const res = await fetch("/api/plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: fb.email }),
+          });
+          const data = await res.json();
+          if (data.plan) plan = data.plan;
+        } catch {}
+      }
+      setUser({
+        uid: fb.uid,
+        email: fb.email ?? "",
+        guest: fb.isAnonymous,
+        plan,
+      });
       setReady(true);
     });
     return unsub;

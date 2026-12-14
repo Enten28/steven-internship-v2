@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { FaFileAlt, FaSeedling, FaHandshake } from "react-icons/fa";
 import { useAuth } from "../components/AuthContext";
 import { ChoosePlanSkeleton } from "../components/SkeletonLoading";
@@ -32,18 +31,35 @@ const FEATURES = [
 ];
 
 export default function ChoosePlanPage() {
-  const { user, ready, openAuthModal, setPlan } = useAuth();
-  const router = useRouter();
+  const { user, ready, openAuthModal } = useAuth();
   const [selected, setSelected] = useState<"premium" | "premium-plus">("premium-plus");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   if (!ready) return <ChoosePlanSkeleton />;
 
   const plan = PLANS.find((p) => p.id === selected)!;
 
-  const buy = (choice: "premium" | "premium-plus") => {
+  const buy = async (choice: "premium" | "premium-plus") => {
     if (!user || user.guest) return openAuthModal();
-    setPlan(choice);
-    router.push("/settings");
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          plan: choice === "premium-plus" ? "yearly" : "monthly",
+          email: user.email,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || "Checkout failed");
+      window.location.assign(data.url);
+    } catch {
+      setError("Could not start checkout. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -109,10 +125,12 @@ export default function ChoosePlanPage() {
         <button
           type="button"
           onClick={() => buy(selected)}
-          className="mt-8 h-12 w-[300px] max-w-full cursor-pointer rounded bg-[#2bd97c] text-base font-medium text-[#032b41] transition-colors hover:bg-[#20ba68]"
+          disabled={loading}
+          className="mt-8 h-12 w-[300px] max-w-full cursor-pointer rounded bg-[#2bd97c] text-base font-medium text-[#032b41] transition-colors hover:bg-[#20ba68] disabled:opacity-60"
         >
-          {plan.button}
+          {loading ? "Redirecting..." : plan.button}
         </button>
+        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
         <p className="mt-4 text-center text-xs text-[#6b757b]">{plan.footer}</p>
       </section>
     </div>
